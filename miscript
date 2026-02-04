@@ -1,4 +1,4 @@
--- DUELS PRO FINAL
+-- DUELS PRO (AUTO KILL POR EQUIPOS)
 local p=game.Players.LocalPlayer
 local g=Instance.new("ScreenGui",p.PlayerGui)
 local m=Instance.new("Frame",g)
@@ -84,6 +84,14 @@ st.Text="Kills: 0/5"
 st.TextColor3=Color3.new(1,1,1)
 st.Font=Enum.Font.Gotham
 st.TextSize=13
+
+-- Función para verificar si es enemigo
+local function isEnemy(player)
+-- Si no hay equipos, todos son enemigos
+if not p.Team then return player~=p end
+-- Si hay equipos, verificar que sea de otro equipo
+return player.Team~=p.Team
+end
 
 local akBtn=btn("AUTO KILL: OFF",5)
 akBtn.MouseButton1Click:Connect(function()
@@ -175,6 +183,26 @@ gdBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
+btn("ESP ENEMIGOS",305).MouseButton1Click:Connect(function()
+for _,v in pairs(game.Players:GetPlayers())do
+if isEnemy(v)and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+if not v.Character.HumanoidRootPart:FindFirstChild("ESP")then
+local e=Instance.new("BillboardGui",v.Character.HumanoidRootPart)
+e.Name="ESP"
+e.Size=UDim2.new(0,200,0,50)
+e.AlwaysOnTop=true
+local l=Instance.new("TextLabel",e)
+l.Size=UDim2.new(1,0,1,0)
+l.BackgroundTransparency=1
+l.Text=v.Name.." [ENEMIGO]"
+l.TextColor3=Color3.fromRGB(255,50,50)
+l.Font=Enum.Font.GothamBold
+l.TextSize=14
+end
+end
+end
+end)
+
 -- Speed Loop
 game:GetService("RunService").RenderStepped:Connect(function()
 if spOn and p.Character and p.Character:FindFirstChild("Humanoid")then
@@ -182,12 +210,12 @@ p.Character.Humanoid.WalkSpeed=50
 end
 end)
 
--- Hitbox Loop
+-- Hitbox Loop (solo enemigos)
 spawn(function()
 while wait(0.5)do
 if hbOn then
 for _,v in pairs(game.Players:GetPlayers())do
-if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+if isEnemy(v)and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
 v.Character.HumanoidRootPart.Size=Vector3.new(10,10,10)
 v.Character.HumanoidRootPart.Transparency=0.7
 v.Character.HumanoidRootPart.CanCollide=false
@@ -197,19 +225,13 @@ end
 end
 end)
 
--- God Mode Loop (Anti Auto Kill)
+-- God Mode Loop
 spawn(function()
 while wait(0.1)do
 if gdOn and p.Character then
--- Hacer invisible al jugador
-if p.Character:FindFirstChild("HumanoidRootPart")then
-p.Character.HumanoidRootPart.CFrame=p.Character.HumanoidRootPart.CFrame+Vector3.new(0,0.01,0)
-end
--- Proteger vida
 if p.Character:FindFirstChild("Humanoid")then
 p.Character.Humanoid.Health=p.Character.Humanoid.MaxHealth
 end
--- Hacer partes del jugador no colisionables
 for _,v in pairs(p.Character:GetDescendants())do
 if v:IsA("BasePart")then
 v.CanCollide=false
@@ -219,57 +241,75 @@ end
 end
 end)
 
--- Auto Kill Loop
+-- Auto Kill Loop (SOLO ENEMIGOS)
 spawn(function()
-while wait(0.1)do
+while wait(0.3)do
 if akOn and kills<5 then
-local killed=false
+-- Buscar todos los enemigos vivos
+local enemies={}
 for _,v in pairs(game.Players:GetPlayers())do
-if v~=p and v.Character then
+if isEnemy(v)and v.Character then
 local enemy=v.Character
-if enemy:FindFirstChild("Humanoid")and enemy.Humanoid.Health>0 then
-if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
-local oldHealth=enemy.Humanoid.Health
-p.Character.HumanoidRootPart.CFrame=enemy.HumanoidRootPart.CFrame*CFrame.new(0,0,3)
-wait(0.1)
+if enemy:FindFirstChild("Humanoid")and enemy.Humanoid.Health>0 and enemy:FindFirstChild("HumanoidRootPart")then
+if enemy.HumanoidRootPart.Position.Y>-50 then
+table.insert(enemies,{player=v,char=enemy})
+end
+end
+end
+end
+-- Atacar al primer enemigo disponible
+if #enemies>0 and p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+local target=enemies[1]
+local enemy=target.char
+local originalPos=p.Character.HumanoidRootPart.CFrame
+-- TP seguro
+local targetPos=enemy.HumanoidRootPart.CFrame*CFrame.new(0,2,5)
+p.Character.HumanoidRootPart.CFrame=targetPos
+wait(0.2)
+-- Verificar que no caímos
+if p.Character.HumanoidRootPart.Position.Y<-20 then
+p.Character.HumanoidRootPart.CFrame=originalPos
+else
+-- Atacar
 local tool=p.Character:FindFirstChildOfClass("Tool")
 if tool then
 for i=1,10 do
 tool:Activate()
-wait(0.05)
+wait(0.04)
 end
 end
+-- Usar remotes
 local rs=game:GetService("ReplicatedStorage")
 for _,r in pairs(rs:GetDescendants())do
 if r:IsA("RemoteEvent")then
-if r.Name:lower():find("attack")or r.Name:lower():find("damage")or r.Name:lower():find("hit")then
-pcall(function()r:FireServer(enemy)end)
-pcall(function()r:FireServer(enemy.HumanoidRootPart)end)
+local n=r.Name:lower()
+if n:find("attack")or n:find("damage")or n:find("hit")or n:find("sword")or n:find("combat")then
+pcall(function()
+r:FireServer(enemy)
+r:FireServer(enemy.HumanoidRootPart)
+r:FireServer({target=enemy,victim=enemy})
+end)
 end
 end
 end
-wait(0.5)
-if enemy.Humanoid.Health==0 or enemy.Humanoid.Health<oldHealth then
+wait(0.8)
+-- Verificar kill
+if not enemy.Parent or enemy.Humanoid.Health==0 then
 kills=kills+1
 st.Text="Kills: "..kills.."/5"
-killed=true
 if kills>=5 then
 akOn=false
 akBtn.Text="5/5 COMPLETADO!"
 akBtn.BackgroundColor3=Color3.fromRGB(200,150,0)
 end
-break
 end
 end
-end
-end
-if killed then break end
 end
 end
 end
 end)
 
--- Auto Shoot Loop
+-- Auto Shoot Loop (solo enemigos)
 spawn(function()
 while wait(0.1)do
 if asOn then
@@ -278,10 +318,10 @@ if tool then
 local closest=nil
 local minDist=math.huge
 for _,v in pairs(game.Players:GetPlayers())do
-if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+if isEnemy(v)and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
 if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
 local dist=(v.Character.HumanoidRootPart.Position-p.Character.HumanoidRootPart.Position).Magnitude
-if dist<minDist then
+if dist<minDist and dist<100 then
 minDist=dist
 closest=v.Character
 end
@@ -302,4 +342,4 @@ end
 end
 end)
 
-print("Duels Pro - Todo funcionando")
+print("Duels Pro - Solo ataca enemigos")
