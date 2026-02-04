@@ -1,4 +1,4 @@
--- DUELS SCRIPT AVANZADO
+-- DUELS PRO V2 (XRAY ARREGLADO + MINIMIZAR)
 local p=game.Players.LocalPlayer
 local g=Instance.new("ScreenGui",p.PlayerGui)
 local m=Instance.new("Frame",g)
@@ -9,13 +9,22 @@ m.Active=true
 m.Draggable=true
 
 local t=Instance.new("TextLabel",m)
-t.Size=UDim2.new(1,-40,0,35)
+t.Size=UDim2.new(1,-70,0,35)
 t.Position=UDim2.new(0,5,0,5)
 t.BackgroundColor3=Color3.fromRGB(25,25,25)
 t.Text="DUELS PRO"
 t.TextColor3=Color3.new(1,1,1)
 t.Font=Enum.Font.GothamBold
 t.TextSize=15
+
+local min=Instance.new("TextButton",m)
+min.Size=UDim2.new(0,30,0,30)
+min.Position=UDim2.new(1,-65,0,7)
+min.BackgroundColor3=Color3.fromRGB(100,100,100)
+min.Text="−"
+min.TextColor3=Color3.new(1,1,1)
+min.Font=Enum.Font.GothamBold
+min.TextSize=20
 
 local x=Instance.new("TextButton",m)
 x.Size=UDim2.new(0,30,0,30)
@@ -27,10 +36,23 @@ x.Font=Enum.Font.GothamBold
 x.TextSize=16
 x.MouseButton1Click:Connect(function()g:Destroy()end)
 
+local isMin=false
+min.MouseButton1Click:Connect(function()
+isMin=not isMin
+if isMin then
+m.Size=UDim2.new(0,280,0,40)
+min.Text="+"
+else
+m.Size=UDim2.new(0,280,0,380)
+min.Text="−"
+end
+end)
+
 local akOn=false
 local xrOn=false
 local asOn=false
 local wins=0
+local xrParts={}
 
 local function btn(txt,pos)
 local b=Instance.new("TextButton",m)
@@ -71,19 +93,30 @@ xrOn=not xrOn
 if xrOn then
 xrBtn.Text="XRAY: ON"
 xrBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+-- Solo hacer transparente PAREDES (no piso ni techo)
 for _,v in pairs(workspace:GetDescendants())do
 if v:IsA("BasePart")and not v.Parent:FindFirstChild("Humanoid")then
-v.Transparency=0.7
+-- Ignorar piso y cosas horizontales
+if v.Size.Y<20 and v.Name~="Floor"and v.Name~="Ground"and v.Name~="Baseplate"then
+if not v.Name:lower():find("floor")and not v.Name:lower():find("ground")then
+v.Transparency=0.8
+v.CanCollide=false
+table.insert(xrParts,{part=v,orig=v.Transparency,col=v.CanCollide})
+end
+end
 end
 end
 else
 xrBtn.Text="XRAY: OFF"
 xrBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
-for _,v in pairs(workspace:GetDescendants())do
-if v:IsA("BasePart")then
-v.Transparency=0
+-- Restaurar transparencia original
+for _,data in pairs(xrParts)do
+if data.part then
+data.part.Transparency=data.orig
+data.part.CanCollide=data.col
 end
 end
+xrParts={}
 end
 end)
 
@@ -135,17 +168,14 @@ if v~=p and v.Character then
 local enemy=v.Character
 if enemy:FindFirstChild("Humanoid")and enemy.Humanoid.Health>0 then
 if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
--- TP al enemigo
 p.Character.HumanoidRootPart.CFrame=enemy.HumanoidRootPart.CFrame*CFrame.new(0,0,3)
 wait(0.1)
--- Atacar
 local tool=p.Character:FindFirstChildOfClass("Tool")
 if tool then
 tool:Activate()
 wait(0.05)
 tool:Activate()
 end
--- Buscar remote de ataque
 local rs=game:GetService("ReplicatedStorage")
 for _,r in pairs(rs:GetDescendants())do
 if r:IsA("RemoteEvent")then
@@ -159,7 +189,6 @@ end
 end
 end
 end
--- Verificar victoria
 local ui=p.PlayerGui:FindFirstChild("Victory")or p.PlayerGui:FindFirstChild("Win")
 if ui then
 wins=wins+1
@@ -181,7 +210,6 @@ while wait(0.1)do
 if asOn then
 local tool=p.Character and p.Character:FindFirstChildOfClass("Tool")
 if tool then
--- Buscar enemigo mas cercano
 local closest=nil
 local minDist=math.huge
 for _,v in pairs(game.Players:GetPlayers())do
@@ -195,7 +223,6 @@ end
 end
 end
 end
--- Disparar al mas cercano
 if closest then
 tool:Activate()
 local rs=game:GetService("ReplicatedStorage")
@@ -210,17 +237,4 @@ end
 end
 end)
 
--- XRay continuo
-spawn(function()
-while wait(1)do
-if xrOn then
-for _,v in pairs(workspace:GetDescendants())do
-if v:IsA("BasePart")and not v.Parent:FindFirstChild("Humanoid")then
-v.Transparency=0.7
-end
-end
-end
-end
-end)
-
-print("Duels Pro cargado")
+print("Duels Pro V2 cargado")
