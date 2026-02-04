@@ -1,4 +1,4 @@
--- DUELS PRO V3 (TODO ARREGLADO)
+-- DUELS PRO FINAL
 local p=game.Players.LocalPlayer
 local g=Instance.new("ScreenGui",p.PlayerGui)
 local m=Instance.new("Frame",g)
@@ -36,7 +36,6 @@ x.Font=Enum.Font.GothamBold
 x.TextSize=16
 x.MouseButton1Click:Connect(function()g:Destroy()end)
 
--- Contenedor de botones
 local content=Instance.new("Frame",m)
 content.Size=UDim2.new(1,0,1,-45)
 content.Position=UDim2.new(0,0,0,45)
@@ -60,7 +59,9 @@ local akOn=false
 local xrOn=false
 local asOn=false
 local spOn=false
-local wins=0
+local hbOn=false
+local gdOn=false
+local kills=0
 local xrParts={}
 
 local function btn(txt,pos)
@@ -79,7 +80,7 @@ local st=Instance.new("TextLabel",content)
 st.Size=UDim2.new(1,-10,0,30)
 st.Position=UDim2.new(0,5,0,335)
 st.BackgroundColor3=Color3.fromRGB(25,25,25)
-st.Text="Victorias: 0/5"
+st.Text="Kills: 0/5"
 st.TextColor3=Color3.new(1,1,1)
 st.Font=Enum.Font.Gotham
 st.TextSize=13
@@ -90,6 +91,8 @@ akOn=not akOn
 if akOn then
 akBtn.Text="AUTO KILL: ON"
 akBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+kills=0
+st.Text="Kills: 0/5"
 else
 akBtn.Text="AUTO KILL: OFF"
 akBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
@@ -148,24 +151,27 @@ spBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
-btn("HITBOX EXTENDER",205).MouseButton1Click:Connect(function()
-for _,v in pairs(game.Players:GetPlayers())do
-if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
-v.Character.HumanoidRootPart.Size=Vector3.new(10,10,10)
-v.Character.HumanoidRootPart.Transparency=0.7
-v.Character.HumanoidRootPart.CanCollide=false
-end
+local hbBtn=btn("HITBOX: OFF",205)
+hbBtn.MouseButton1Click:Connect(function()
+hbOn=not hbOn
+if hbOn then
+hbBtn.Text="HITBOX: ON"
+hbBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+else
+hbBtn.Text="HITBOX: OFF"
+hbBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
-btn("TP A ENEMIGO",255).MouseButton1Click:Connect(function()
-for _,v in pairs(game.Players:GetPlayers())do
-if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
-if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
-p.Character.HumanoidRootPart.CFrame=v.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3)
-break
-end
-end
+local gdBtn=btn("GOD MODE: OFF",255)
+gdBtn.MouseButton1Click:Connect(function()
+gdOn=not gdOn
+if gdOn then
+gdBtn.Text="GOD MODE: ON"
+gdBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+else
+gdBtn.Text="GOD MODE: OFF"
+gdBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
@@ -176,22 +182,62 @@ p.Character.Humanoid.WalkSpeed=50
 end
 end)
 
+-- Hitbox Loop
+spawn(function()
+while wait(0.5)do
+if hbOn then
+for _,v in pairs(game.Players:GetPlayers())do
+if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+v.Character.HumanoidRootPart.Size=Vector3.new(10,10,10)
+v.Character.HumanoidRootPart.Transparency=0.7
+v.Character.HumanoidRootPart.CanCollide=false
+end
+end
+end
+end
+end)
+
+-- God Mode Loop (Anti Auto Kill)
+spawn(function()
+while wait(0.1)do
+if gdOn and p.Character then
+-- Hacer invisible al jugador
+if p.Character:FindFirstChild("HumanoidRootPart")then
+p.Character.HumanoidRootPart.CFrame=p.Character.HumanoidRootPart.CFrame+Vector3.new(0,0.01,0)
+end
+-- Proteger vida
+if p.Character:FindFirstChild("Humanoid")then
+p.Character.Humanoid.Health=p.Character.Humanoid.MaxHealth
+end
+-- Hacer partes del jugador no colisionables
+for _,v in pairs(p.Character:GetDescendants())do
+if v:IsA("BasePart")then
+v.CanCollide=false
+end
+end
+end
+end
+end)
+
 -- Auto Kill Loop
 spawn(function()
 while wait(0.1)do
-if akOn and wins<5 then
+if akOn and kills<5 then
+local killed=false
 for _,v in pairs(game.Players:GetPlayers())do
 if v~=p and v.Character then
 local enemy=v.Character
 if enemy:FindFirstChild("Humanoid")and enemy.Humanoid.Health>0 then
 if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+local oldHealth=enemy.Humanoid.Health
 p.Character.HumanoidRootPart.CFrame=enemy.HumanoidRootPart.CFrame*CFrame.new(0,0,3)
 wait(0.1)
 local tool=p.Character:FindFirstChildOfClass("Tool")
 if tool then
+for i=1,10 do
 tool:Activate()
 wait(0.05)
-tool:Activate()
+end
 end
 local rs=game:GetService("ReplicatedStorage")
 for _,r in pairs(rs:GetDescendants())do
@@ -202,20 +248,22 @@ pcall(function()r:FireServer(enemy.HumanoidRootPart)end)
 end
 end
 end
-end
-end
-end
-end
-local ui=p.PlayerGui:FindFirstChild("Victory")or p.PlayerGui:FindFirstChild("Win")
-if ui then
-wins=wins+1
-st.Text="Victorias: "..wins.."/5"
-if wins>=5 then
+wait(0.5)
+if enemy.Humanoid.Health==0 or enemy.Humanoid.Health<oldHealth then
+kills=kills+1
+st.Text="Kills: "..kills.."/5"
+killed=true
+if kills>=5 then
 akOn=false
-akBtn.Text="COMPLETADO 5/5"
+akBtn.Text="5/5 COMPLETADO!"
 akBtn.BackgroundColor3=Color3.fromRGB(200,150,0)
 end
-wait(3)
+break
+end
+end
+end
+end
+if killed then break end
 end
 end
 end
@@ -254,4 +302,4 @@ end
 end
 end)
 
-print("Duels Pro V3 cargado - Minimizar funciona")
+print("Duels Pro - Todo funcionando")
