@@ -1,9 +1,9 @@
--- DUELS PRO V2 (XRAY ARREGLADO + MINIMIZAR)
+-- DUELS PRO V3 (TODO ARREGLADO)
 local p=game.Players.LocalPlayer
 local g=Instance.new("ScreenGui",p.PlayerGui)
 local m=Instance.new("Frame",g)
-m.Size=UDim2.new(0,280,0,380)
-m.Position=UDim2.new(0.5,-140,0.5,-190)
+m.Size=UDim2.new(0,280,0,420)
+m.Position=UDim2.new(0.5,-140,0.5,-210)
 m.BackgroundColor3=Color3.fromRGB(15,15,15)
 m.Active=true
 m.Draggable=true
@@ -36,14 +36,22 @@ x.Font=Enum.Font.GothamBold
 x.TextSize=16
 x.MouseButton1Click:Connect(function()g:Destroy()end)
 
+-- Contenedor de botones
+local content=Instance.new("Frame",m)
+content.Size=UDim2.new(1,0,1,-45)
+content.Position=UDim2.new(0,0,0,45)
+content.BackgroundTransparency=1
+
 local isMin=false
 min.MouseButton1Click:Connect(function()
 isMin=not isMin
 if isMin then
-m.Size=UDim2.new(0,280,0,40)
+m.Size=UDim2.new(0,280,0,45)
+content.Visible=false
 min.Text="+"
 else
-m.Size=UDim2.new(0,280,0,380)
+m.Size=UDim2.new(0,280,0,420)
+content.Visible=true
 min.Text="−"
 end
 end)
@@ -51,11 +59,12 @@ end)
 local akOn=false
 local xrOn=false
 local asOn=false
+local spOn=false
 local wins=0
 local xrParts={}
 
 local function btn(txt,pos)
-local b=Instance.new("TextButton",m)
+local b=Instance.new("TextButton",content)
 b.Size=UDim2.new(1,-10,0,40)
 b.Position=UDim2.new(0,5,0,pos)
 b.BackgroundColor3=Color3.fromRGB(40,40,40)
@@ -66,16 +75,16 @@ b.TextSize=13
 return b
 end
 
-local st=Instance.new("TextLabel",m)
+local st=Instance.new("TextLabel",content)
 st.Size=UDim2.new(1,-10,0,30)
-st.Position=UDim2.new(0,5,0,340)
+st.Position=UDim2.new(0,5,0,335)
 st.BackgroundColor3=Color3.fromRGB(25,25,25)
 st.Text="Victorias: 0/5"
 st.TextColor3=Color3.new(1,1,1)
 st.Font=Enum.Font.Gotham
 st.TextSize=13
 
-local akBtn=btn("AUTO KILL: OFF",50)
+local akBtn=btn("AUTO KILL: OFF",5)
 akBtn.MouseButton1Click:Connect(function()
 akOn=not akOn
 if akOn then
@@ -87,29 +96,24 @@ akBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
-local xrBtn=btn("XRAY: OFF",100)
+local xrBtn=btn("XRAY: OFF",55)
 xrBtn.MouseButton1Click:Connect(function()
 xrOn=not xrOn
 if xrOn then
 xrBtn.Text="XRAY: ON"
 xrBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
--- Solo hacer transparente PAREDES (no piso ni techo)
 for _,v in pairs(workspace:GetDescendants())do
 if v:IsA("BasePart")and not v.Parent:FindFirstChild("Humanoid")then
--- Ignorar piso y cosas horizontales
-if v.Size.Y<20 and v.Name~="Floor"and v.Name~="Ground"and v.Name~="Baseplate"then
-if not v.Name:lower():find("floor")and not v.Name:lower():find("ground")then
+if v.Size.Y<15 and not v.Name:lower():find("floor")and not v.Name:lower():find("ground")and not v.Name:lower():find("base")then
 v.Transparency=0.8
 v.CanCollide=false
 table.insert(xrParts,{part=v,orig=v.Transparency,col=v.CanCollide})
 end
 end
 end
-end
 else
 xrBtn.Text="XRAY: OFF"
 xrBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
--- Restaurar transparencia original
 for _,data in pairs(xrParts)do
 if data.part then
 data.part.Transparency=data.orig
@@ -120,7 +124,7 @@ xrParts={}
 end
 end)
 
-local asBtn=btn("AUTO SHOOT: OFF",150)
+local asBtn=btn("AUTO SHOOT: OFF",105)
 asBtn.MouseButton1Click:Connect(function()
 asOn=not asOn
 if asOn then
@@ -132,7 +136,19 @@ asBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
-btn("HITBOX EXTENDER",200).MouseButton1Click:Connect(function()
+local spBtn=btn("SPEED: OFF",155)
+spBtn.MouseButton1Click:Connect(function()
+spOn=not spOn
+if spOn then
+spBtn.Text="SPEED: ON"
+spBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+else
+spBtn.Text="SPEED: OFF"
+spBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
+end
+end)
+
+btn("HITBOX EXTENDER",205).MouseButton1Click:Connect(function()
 for _,v in pairs(game.Players:GetPlayers())do
 if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
 v.Character.HumanoidRootPart.Size=Vector3.new(10,10,10)
@@ -142,13 +158,7 @@ end
 end
 end)
 
-btn("SPEED BOOST",250).MouseButton1Click:Connect(function()
-if p.Character and p.Character:FindFirstChild("Humanoid")then
-p.Character.Humanoid.WalkSpeed=50
-end
-end)
-
-btn("TP A ENEMIGO",300).MouseButton1Click:Connect(function()
+btn("TP A ENEMIGO",255).MouseButton1Click:Connect(function()
 for _,v in pairs(game.Players:GetPlayers())do
 if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
 if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
@@ -156,6 +166,13 @@ p.Character.HumanoidRootPart.CFrame=v.Character.HumanoidRootPart.CFrame*CFrame.n
 break
 end
 end
+end
+end)
+
+-- Speed Loop
+game:GetService("RunService").RenderStepped:Connect(function()
+if spOn and p.Character and p.Character:FindFirstChild("Humanoid")then
+p.Character.Humanoid.WalkSpeed=50
 end
 end)
 
@@ -237,4 +254,4 @@ end
 end
 end)
 
-print("Duels Pro V2 cargado")
+print("Duels Pro V3 cargado - Minimizar funciona")
