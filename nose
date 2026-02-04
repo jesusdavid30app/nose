@@ -1,0 +1,306 @@
+-- ITEM DUPLICATOR PARA DELTA
+-- Version optimizada y compatible
+
+print("🔄 Iniciando Item Duplicator...")
+
+-- Verificar que estamos en el juego
+local success, err = pcall(function()
+    
+local player = game:GetService("Players").LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui", 10)
+
+if not playerGui then
+    warn("❌ No se pudo acceder a PlayerGui")
+    return
+end
+
+print("✅ PlayerGui encontrado")
+
+-- Limpiar GUI anterior si existe
+if playerGui:FindFirstChild("ItemDupGUI") then
+    playerGui:FindFirstChild("ItemDupGUI"):Destroy()
+    wait(0.1)
+end
+
+-- Crear GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "ItemDupGUI"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+print("✅ ScreenGui creado")
+
+-- Frame principal
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 380, 0, 480)
+main.Position = UDim2.new(0.5, -190, 0.5, -240)
+main.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+main.BorderSizePixel = 2
+main.BorderColor3 = Color3.fromRGB(60, 60, 60)
+main.Active = true
+main.Draggable = true
+main.Parent = gui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 10)
+mainCorner.Parent = main
+
+-- Titulo
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 45)
+title.Position = UDim2.new(0, 10, 0, 5)
+title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+title.BorderSizePixel = 0
+title.Text = "⚡ ITEM DUPLICATOR"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Parent = main
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 8)
+titleCorner.Parent = title
+
+-- Boton cerrar
+local close = Instance.new("TextButton")
+close.Size = UDim2.new(0, 35, 0, 35)
+close.Position = UDim2.new(1, -40, 0, 7.5)
+close.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+close.BorderSizePixel = 0
+close.Text = "X"
+close.Font = Enum.Font.GothamBold
+close.TextSize = 18
+close.TextColor3 = Color3.fromRGB(255, 255, 255)
+close.Parent = main
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = close
+
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+-- Lista de items
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -20, 0, 300)
+scroll.Position = UDim2.new(0, 10, 0, 60)
+scroll.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
+scroll.BorderSizePixel = 1
+scroll.BorderColor3 = Color3.fromRGB(50, 50, 50)
+scroll.ScrollBarThickness = 8
+scroll.Parent = main
+
+local scrollCorner = Instance.new("UICorner")
+scrollCorner.CornerRadius = UDim.new(0, 8)
+scrollCorner.Parent = scroll
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 5)
+layout.Parent = scroll
+
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 5)
+padding.PaddingLeft = UDim.new(0, 5)
+padding.PaddingRight = UDim.new(0, 5)
+padding.PaddingBottom = UDim.new(0, 5)
+padding.Parent = scroll
+
+-- Input cantidad
+local amountLabel = Instance.new("TextLabel")
+amountLabel.Size = UDim2.new(0, 100, 0, 35)
+amountLabel.Position = UDim2.new(0, 10, 0, 370)
+amountLabel.BackgroundTransparency = 1
+amountLabel.Text = "Cantidad:"
+amountLabel.Font = Enum.Font.Gotham
+amountLabel.TextSize = 14
+amountLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+amountLabel.TextXAlignment = Enum.TextXAlignment.Left
+amountLabel.Parent = main
+
+local amount = Instance.new("TextBox")
+amount.Size = UDim2.new(0, 250, 0, 35)
+amount.Position = UDim2.new(0, 115, 0, 370)
+amount.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+amount.BorderSizePixel = 1
+amount.BorderColor3 = Color3.fromRGB(60, 60, 60)
+amount.Text = "1"
+amount.PlaceholderText = "Cantidad"
+amount.Font = Enum.Font.Gotham
+amount.TextSize = 14
+amount.TextColor3 = Color3.fromRGB(255, 255, 255)
+amount.Parent = main
+
+local amountCorner = Instance.new("UICorner")
+amountCorner.CornerRadius = UDim.new(0, 6)
+amountCorner.Parent = amount
+
+-- Boton duplicar
+local dupBtn = Instance.new("TextButton")
+dupBtn.Size = UDim2.new(1, -20, 0, 50)
+dupBtn.Position = UDim2.new(0, 10, 0, 420)
+dupBtn.BackgroundColor3 = Color3.fromRGB(70, 110, 230)
+dupBtn.BorderSizePixel = 0
+dupBtn.Text = "🔄 DUPLICAR"
+dupBtn.Font = Enum.Font.GothamBold
+dupBtn.TextSize = 16
+dupBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+dupBtn.Parent = main
+
+local dupCorner = Instance.new("UICorner")
+dupCorner.CornerRadius = UDim.new(0, 8)
+dupCorner.Parent = dupBtn
+
+-- Variables
+local selected = {}
+
+-- Crear boton de item
+local function makeItemBtn(item)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, 40)
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    btn.BorderSizePixel = 0
+    btn.Text = "📦 " .. item.Name
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 13
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.AutoButtonColor = false
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = btn
+    
+    local btnPad = Instance.new("UIPadding")
+    btnPad.PaddingLeft = UDim.new(0, 10)
+    btnPad.Parent = btn
+    
+    btn.MouseButton1Click:Connect(function()
+        if selected[item] then
+            selected[item] = nil
+            btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        else
+            selected[item] = true
+            btn.BackgroundColor3 = Color3.fromRGB(70, 110, 230)
+        end
+    end)
+    
+    return btn
+end
+
+-- Cargar items
+local function load()
+    for _, v in pairs(scroll:GetChildren()) do
+        if v:IsA("TextButton") then
+            v:Destroy()
+        end
+    end
+    
+    selected = {}
+    
+    local backpack = player:FindFirstChild("Backpack")
+    if backpack then
+        for _, item in pairs(backpack:GetChildren()) do
+            if item:IsA("Tool") then
+                makeItemBtn(item).Parent = scroll
+            end
+        end
+    end
+    
+    local char = player.Character
+    if char then
+        for _, item in pairs(char:GetChildren()) do
+            if item:IsA("Tool") then
+                makeItemBtn(item).Parent = scroll
+            end
+        end
+    end
+    
+    scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
+end
+
+-- Duplicar
+dupBtn.MouseButton1Click:Connect(function()
+    local num = tonumber(amount.Text) or 1
+    num = math.clamp(num, 1, 100)
+    
+    local count = 0
+    for _ in pairs(selected) do
+        count = count + 1
+    end
+    
+    if count == 0 then
+        dupBtn.Text = "❌ SELECCIONA ITEM"
+        wait(1.5)
+        dupBtn.Text = "🔄 DUPLICAR"
+        return
+    end
+    
+    dupBtn.Text = "⏳ DUPLICANDO..."
+    dupBtn.BackgroundColor3 = Color3.fromRGB(230, 150, 0)
+    
+    local backpack = player:FindFirstChild("Backpack")
+    if backpack then
+        for item, _ in pairs(selected) do
+            if item and item.Parent then
+                for i = 1, num do
+                    local clone = item:Clone()
+                    clone.Parent = backpack
+                    task.wait(0.03)
+                end
+            end
+        end
+    end
+    
+    dupBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 80)
+    dupBtn.Text = "✅ COMPLETADO"
+    
+    task.wait(1.5)
+    load()
+    
+    dupBtn.BackgroundColor3 = Color3.fromRGB(70, 110, 230)
+    dupBtn.Text = "🔄 DUPLICAR"
+end)
+
+-- Cargar al inicio
+load()
+
+-- Actualizar cuando cambien items
+if player:FindFirstChild("Backpack") then
+    player.Backpack.ChildAdded:Connect(function()
+        task.wait(0.1)
+        load()
+    end)
+    
+    player.Backpack.ChildRemoved:Connect(function()
+        task.wait(0.1)
+        load()
+    end)
+end
+
+print("✅ Item Duplicator cargado correctamente")
+
+-- Notificacion
+local notif = Instance.new("TextLabel")
+notif.Size = UDim2.new(0, 280, 0, 45)
+notif.Position = UDim2.new(0.5, -140, 0, 30)
+notif.BackgroundColor3 = Color3.fromRGB(50, 200, 80)
+notif.BorderSizePixel = 0
+notif.Text = "✅ CARGADO EXITOSAMENTE"
+notif.Font = Enum.Font.GothamBold
+notif.TextSize = 15
+notif.TextColor3 = Color3.fromRGB(255, 255, 255)
+notif.Parent = gui
+
+local notifCorner = Instance.new("UICorner")
+notifCorner.CornerRadius = UDim.new(0, 8)
+notifCorner.Parent = notif
+
+task.wait(2.5)
+notif:Destroy()
+
+end)
+
+if not success then
+    warn("❌ ERROR AL CARGAR: " .. tostring(err))
+end
