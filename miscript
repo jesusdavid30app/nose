@@ -1,0 +1,226 @@
+-- DUELS SCRIPT AVANZADO
+local p=game.Players.LocalPlayer
+local g=Instance.new("ScreenGui",p.PlayerGui)
+local m=Instance.new("Frame",g)
+m.Size=UDim2.new(0,280,0,380)
+m.Position=UDim2.new(0.5,-140,0.5,-190)
+m.BackgroundColor3=Color3.fromRGB(15,15,15)
+m.Active=true
+m.Draggable=true
+
+local t=Instance.new("TextLabel",m)
+t.Size=UDim2.new(1,-40,0,35)
+t.Position=UDim2.new(0,5,0,5)
+t.BackgroundColor3=Color3.fromRGB(25,25,25)
+t.Text="DUELS PRO"
+t.TextColor3=Color3.new(1,1,1)
+t.Font=Enum.Font.GothamBold
+t.TextSize=15
+
+local x=Instance.new("TextButton",m)
+x.Size=UDim2.new(0,30,0,30)
+x.Position=UDim2.new(1,-35,0,7)
+x.BackgroundColor3=Color3.fromRGB(200,0,0)
+x.Text="X"
+x.TextColor3=Color3.new(1,1,1)
+x.Font=Enum.Font.GothamBold
+x.TextSize=16
+x.MouseButton1Click:Connect(function()g:Destroy()end)
+
+local akOn=false
+local xrOn=false
+local asOn=false
+local wins=0
+
+local function btn(txt,pos)
+local b=Instance.new("TextButton",m)
+b.Size=UDim2.new(1,-10,0,40)
+b.Position=UDim2.new(0,5,0,pos)
+b.BackgroundColor3=Color3.fromRGB(40,40,40)
+b.Text=txt
+b.TextColor3=Color3.new(1,1,1)
+b.Font=Enum.Font.GothamBold
+b.TextSize=13
+return b
+end
+
+local st=Instance.new("TextLabel",m)
+st.Size=UDim2.new(1,-10,0,30)
+st.Position=UDim2.new(0,5,0,340)
+st.BackgroundColor3=Color3.fromRGB(25,25,25)
+st.Text="Victorias: 0/5"
+st.TextColor3=Color3.new(1,1,1)
+st.Font=Enum.Font.Gotham
+st.TextSize=13
+
+local akBtn=btn("AUTO KILL: OFF",50)
+akBtn.MouseButton1Click:Connect(function()
+akOn=not akOn
+if akOn then
+akBtn.Text="AUTO KILL: ON"
+akBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+else
+akBtn.Text="AUTO KILL: OFF"
+akBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
+end
+end)
+
+local xrBtn=btn("XRAY: OFF",100)
+xrBtn.MouseButton1Click:Connect(function()
+xrOn=not xrOn
+if xrOn then
+xrBtn.Text="XRAY: ON"
+xrBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+for _,v in pairs(workspace:GetDescendants())do
+if v:IsA("BasePart")and not v.Parent:FindFirstChild("Humanoid")then
+v.Transparency=0.7
+end
+end
+else
+xrBtn.Text="XRAY: OFF"
+xrBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
+for _,v in pairs(workspace:GetDescendants())do
+if v:IsA("BasePart")then
+v.Transparency=0
+end
+end
+end
+end)
+
+local asBtn=btn("AUTO SHOOT: OFF",150)
+asBtn.MouseButton1Click:Connect(function()
+asOn=not asOn
+if asOn then
+asBtn.Text="AUTO SHOOT: ON"
+asBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
+else
+asBtn.Text="AUTO SHOOT: OFF"
+asBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
+end
+end)
+
+btn("HITBOX EXTENDER",200).MouseButton1Click:Connect(function()
+for _,v in pairs(game.Players:GetPlayers())do
+if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+v.Character.HumanoidRootPart.Size=Vector3.new(10,10,10)
+v.Character.HumanoidRootPart.Transparency=0.7
+v.Character.HumanoidRootPart.CanCollide=false
+end
+end
+end)
+
+btn("SPEED BOOST",250).MouseButton1Click:Connect(function()
+if p.Character and p.Character:FindFirstChild("Humanoid")then
+p.Character.Humanoid.WalkSpeed=50
+end
+end)
+
+btn("TP A ENEMIGO",300).MouseButton1Click:Connect(function()
+for _,v in pairs(game.Players:GetPlayers())do
+if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+p.Character.HumanoidRootPart.CFrame=v.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3)
+break
+end
+end
+end
+end)
+
+-- Auto Kill Loop
+spawn(function()
+while wait(0.1)do
+if akOn and wins<5 then
+for _,v in pairs(game.Players:GetPlayers())do
+if v~=p and v.Character then
+local enemy=v.Character
+if enemy:FindFirstChild("Humanoid")and enemy.Humanoid.Health>0 then
+if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+-- TP al enemigo
+p.Character.HumanoidRootPart.CFrame=enemy.HumanoidRootPart.CFrame*CFrame.new(0,0,3)
+wait(0.1)
+-- Atacar
+local tool=p.Character:FindFirstChildOfClass("Tool")
+if tool then
+tool:Activate()
+wait(0.05)
+tool:Activate()
+end
+-- Buscar remote de ataque
+local rs=game:GetService("ReplicatedStorage")
+for _,r in pairs(rs:GetDescendants())do
+if r:IsA("RemoteEvent")then
+if r.Name:lower():find("attack")or r.Name:lower():find("damage")or r.Name:lower():find("hit")then
+pcall(function()r:FireServer(enemy)end)
+pcall(function()r:FireServer(enemy.HumanoidRootPart)end)
+end
+end
+end
+end
+end
+end
+end
+-- Verificar victoria
+local ui=p.PlayerGui:FindFirstChild("Victory")or p.PlayerGui:FindFirstChild("Win")
+if ui then
+wins=wins+1
+st.Text="Victorias: "..wins.."/5"
+if wins>=5 then
+akOn=false
+akBtn.Text="COMPLETADO 5/5"
+akBtn.BackgroundColor3=Color3.fromRGB(200,150,0)
+end
+wait(3)
+end
+end
+end
+end)
+
+-- Auto Shoot Loop
+spawn(function()
+while wait(0.1)do
+if asOn then
+local tool=p.Character and p.Character:FindFirstChildOfClass("Tool")
+if tool then
+-- Buscar enemigo mas cercano
+local closest=nil
+local minDist=math.huge
+for _,v in pairs(game.Players:GetPlayers())do
+if v~=p and v.Character and v.Character:FindFirstChild("HumanoidRootPart")then
+if p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
+local dist=(v.Character.HumanoidRootPart.Position-p.Character.HumanoidRootPart.Position).Magnitude
+if dist<minDist then
+minDist=dist
+closest=v.Character
+end
+end
+end
+end
+-- Disparar al mas cercano
+if closest then
+tool:Activate()
+local rs=game:GetService("ReplicatedStorage")
+for _,r in pairs(rs:GetDescendants())do
+if r:IsA("RemoteEvent")and(r.Name:lower():find("shoot")or r.Name:lower():find("fire"))then
+pcall(function()r:FireServer(closest.Head.Position)end)
+end
+end
+end
+end
+end
+end
+end)
+
+-- XRay continuo
+spawn(function()
+while wait(1)do
+if xrOn then
+for _,v in pairs(workspace:GetDescendants())do
+if v:IsA("BasePart")and not v.Parent:FindFirstChild("Humanoid")then
+v.Transparency=0.7
+end
+end
+end
+end
+end)
+
+print("Duels Pro cargado")
