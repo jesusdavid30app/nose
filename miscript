@@ -1,4 +1,4 @@
--- DUELS PRO (AUTO KILL POR EQUIPOS)
+-- DUELS PRO (XRAY ARREGLADO - VER SIN ATRAVESAR)
 local p=game.Players.LocalPlayer
 local g=Instance.new("ScreenGui",p.PlayerGui)
 local m=Instance.new("Frame",g)
@@ -85,11 +85,8 @@ st.TextColor3=Color3.new(1,1,1)
 st.Font=Enum.Font.Gotham
 st.TextSize=13
 
--- Función para verificar si es enemigo
 local function isEnemy(player)
--- Si no hay equipos, todos son enemigos
 if not p.Team then return player~=p end
--- Si hay equipos, verificar que sea de otro equipo
 return player.Team~=p.Team
 end
 
@@ -107,6 +104,7 @@ akBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 end
 end)
 
+-- XRAY CORREGIDO (VER A TRAVÉS, NO ATRAVESAR)
 local xrBtn=btn("XRAY: OFF",55)
 xrBtn.MouseButton1Click:Connect(function()
 xrOn=not xrOn
@@ -115,10 +113,11 @@ xrBtn.Text="XRAY: ON"
 xrBtn.BackgroundColor3=Color3.fromRGB(50,200,50)
 for _,v in pairs(workspace:GetDescendants())do
 if v:IsA("BasePart")and not v.Parent:FindFirstChild("Humanoid")then
+-- Solo hacer transparente, NO quitar colisión
 if v.Size.Y<15 and not v.Name:lower():find("floor")and not v.Name:lower():find("ground")and not v.Name:lower():find("base")then
-v.Transparency=0.8
-v.CanCollide=false
-table.insert(xrParts,{part=v,orig=v.Transparency,col=v.CanCollide})
+v.Transparency=0.7
+-- NO tocar CanCollide para seguir colisionando
+table.insert(xrParts,{part=v,orig=v.Transparency})
 end
 end
 end
@@ -128,7 +127,6 @@ xrBtn.BackgroundColor3=Color3.fromRGB(40,40,40)
 for _,data in pairs(xrParts)do
 if data.part then
 data.part.Transparency=data.orig
-data.part.CanCollide=data.col
 end
 end
 xrParts={}
@@ -203,14 +201,12 @@ end
 end
 end)
 
--- Speed Loop
 game:GetService("RunService").RenderStepped:Connect(function()
 if spOn and p.Character and p.Character:FindFirstChild("Humanoid")then
 p.Character.Humanoid.WalkSpeed=50
 end
 end)
 
--- Hitbox Loop (solo enemigos)
 spawn(function()
 while wait(0.5)do
 if hbOn then
@@ -225,7 +221,6 @@ end
 end
 end)
 
--- God Mode Loop
 spawn(function()
 while wait(0.1)do
 if gdOn and p.Character then
@@ -241,11 +236,9 @@ end
 end
 end)
 
--- Auto Kill Loop (SOLO ENEMIGOS)
 spawn(function()
 while wait(0.3)do
 if akOn and kills<5 then
--- Buscar todos los enemigos vivos
 local enemies={}
 for _,v in pairs(game.Players:GetPlayers())do
 if isEnemy(v)and v.Character then
@@ -257,20 +250,16 @@ end
 end
 end
 end
--- Atacar al primer enemigo disponible
 if #enemies>0 and p.Character and p.Character:FindFirstChild("HumanoidRootPart")then
 local target=enemies[1]
 local enemy=target.char
 local originalPos=p.Character.HumanoidRootPart.CFrame
--- TP seguro
 local targetPos=enemy.HumanoidRootPart.CFrame*CFrame.new(0,2,5)
 p.Character.HumanoidRootPart.CFrame=targetPos
 wait(0.2)
--- Verificar que no caímos
 if p.Character.HumanoidRootPart.Position.Y<-20 then
 p.Character.HumanoidRootPart.CFrame=originalPos
 else
--- Atacar
 local tool=p.Character:FindFirstChildOfClass("Tool")
 if tool then
 for i=1,10 do
@@ -278,7 +267,6 @@ tool:Activate()
 wait(0.04)
 end
 end
--- Usar remotes
 local rs=game:GetService("ReplicatedStorage")
 for _,r in pairs(rs:GetDescendants())do
 if r:IsA("RemoteEvent")then
@@ -293,7 +281,6 @@ end
 end
 end
 wait(0.8)
--- Verificar kill
 if not enemy.Parent or enemy.Humanoid.Health==0 then
 kills=kills+1
 st.Text="Kills: "..kills.."/5"
@@ -309,7 +296,6 @@ end
 end
 end)
 
--- Auto Shoot Loop (solo enemigos)
 spawn(function()
 while wait(0.1)do
 if asOn then
@@ -342,4 +328,4 @@ end
 end
 end)
 
-print("Duels Pro - Solo ataca enemigos")
+print("Duels Pro - XRAY corregido (ver pero no atravesar)")
